@@ -39,7 +39,7 @@ test('every article delivers its text, canonical and matching structured data in
     const data = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
     const post = data['@graph'].find((item) => item['@type'] === 'BlogPosting');
     assert.equal(post.headline, a.title); assert.equal(post.mainEntityOfPage, origin + path);
-    assert.equal(post.dateModified, '2026-11-10T12:00:00+03:00');
+    assert.equal(post.dateModified, a.updated + 'T12:00:00+03:00');
     assert(html.includes('AI ile üretilmiş temsili illüstrasyon'));
     assert(!/application\/ld\+json[^>]*>[^<]*AggregateRating/.test(html));
   }
@@ -95,8 +95,8 @@ test('unknown pages use a genuine noindex 404 while existing form delivery stays
 test('contextual anchors preserve original sentences and only link to valid other guides', () => {
   const paths = new Set(articles.map((a) => `/rehber/${a.slug}/`));
   for (const a of articles) {
-    assert.equal(a.inlineLinks.length, 2);
-    assert.equal(new Set(a.inlineLinks.map((l) => l.href)).size, 2);
+    assert(a.inlineLinks.length >= 2);
+    assert.equal(new Set(a.inlineLinks.map((l) => l.href)).size, a.inlineLinks.length);
     for (const link of a.inlineLinks) {
       assert(paths.has(link.href)); assert.notEqual(link.href, `/rehber/${a.slug}/`);
       assert(a.sections[link.section].paragraphs[link.paragraph].includes(link.anchor));

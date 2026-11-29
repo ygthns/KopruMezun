@@ -32,12 +32,14 @@ test('contact details and free text are retained, source metadata omits query an
   assert(!params.toString().includes('private'));
   assert(params.get('need').endsWith('Page: /'));
 });
-test('English enquiries preserve selections under the same form contract', () => {
-  const params = requestPayload(valid(), 'en', '/', reference);
+test('English enquiries preserve selections and the original guide under the same form contract', () => {
+  const path = '/en/rehber/university-alumni-platform-first-90-days/';
+  const params = requestPayload(valid(), 'en', path, reference);
   assert.equal(params.get('language'), 'en');
   assert(params.get('need').includes('Mentoring & careers'));
   assert(params.get('need').includes('University'));
   assert.equal(params.get('community-size'), '1,000–5,000');
+  assert(params.get('need').endsWith(`Page: ${path}`));
   assert(copy.en.intro.includes('not live chat'));
 });
 test('submission makes one URL-encoded request and confirms only an accepted response', async () => {
@@ -55,6 +57,10 @@ test('widget is present on the public site, avoids browser storage of contact da
   assert(home.includes('Mezun ağınızı konuşalım'));
   assert(guide.includes('Mezun ağınızı konuşalım'));
   assert(!missing.includes('class="kc-launcher"'));
+  const englishGuide = await readFile('dist/en/rehber/university-alumni-platform-first-90-days/index.html', 'utf8');
+  assert(englishGuide.includes('data-guide-contact-root'));
+  assert(englishGuide.includes('data-guide-contact'));
+  assert(englishGuide.includes('type="module"'));
   const source = await readFile('src/contact/ContactWidget.jsx', 'utf8');
   assert(!source.includes('localStorage'));
   assert(!source.includes('JSON.stringify(data)'));

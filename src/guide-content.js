@@ -37,6 +37,14 @@ export const articles = [
         "paragraphs": [
           "Kısa bir ihtiyaç listesi, sorumlu ekipler, veri kaynakları, pilot kullanıcı grubu ve başarı ölçütleri görüşmenin somut çıktıları olabilir. Bir üniversite mezun yönetim sisteminde hangi özellikleri aramalı sorusu bu belgelerle daha kolay yanıtlanır: ihtiyaç, gösterilen ürün akışı ve kabul kanıtı yan yana yazılır."
         ]
+      },
+      {
+        "heading": "Örnek pilot: Bir üniversitede veri aktarımı, mentorluk ve etkinlik",
+        "paragraphs": [
+          "Bu temsili senaryoda mezun ofisi tek bir bölümden 40 mezun kaydı seçer. Mezun verisi aktarımı öncesinde mezun numarası, e-posta ve mezuniyet yılı alanlarını eşler. Aktarım sonrasında tekrarlı kayıtları, eksik zorunlu alanları ve iletişim izinlerini ayrı ayrı kontrol eder.",
+          "Kariyer merkezi altı gönüllü mentor ve 12 öğrenciyle bir mentorluk pilotu başlatır. Bir öğrencinin talep açmasını, mentorun yanıt vermesini ve ekibin eşleşmeyi kayda almasını uçtan uca dener. Ardından küçük bir çevrim içi mezun buluşması düzenler. Etkinlik takibinde davet edilen, kayıt yaptıran ve katılan kişi sayılarını ayrı tutar.",
+          "Pilotun sonunda ekip, hatalı kayıt listesini, talep ve eşleşme kayıtlarını ve katılım raporunu inceler. Kapsamı genişletme kararı, bu üç çıktının doğrulanabilmesine ve sorumlu ekiplerin iş yüküne dayanır."
+        ]
       }
     ],
     "checklist": [
@@ -79,7 +87,7 @@ export const articles = [
       }
     ],
     "published": "2026-11-10",
-    "updated": "2026-11-10",
+    "updated": "2026-11-29",
     "summary": "Mezun ilişkileri platformu; profil, iletişim ve program akışlarını ortak bir deneyimde buluşturur. Seçime özellik sayısından değil, kurumunuzun öncelikli üç iş akışından başlayın.",
     "inlineLinks": [
       {
@@ -93,6 +101,24 @@ export const articles = [
         "paragraph": 0,
         "anchor": "Kuruma özel marka ve alan adı",
         "href": "/rehber/kuruma-ozel-mezun-portali/"
+      },
+      {
+        "section": 4,
+        "paragraph": 0,
+        "anchor": "Mezun verisi aktarımı",
+        "href": "/rehber/mezun-veri-yonetimi-ve-aktarim/"
+      },
+      {
+        "section": 4,
+        "paragraph": 1,
+        "anchor": "Kariyer merkezi",
+        "href": "/rehber/kariyer-merkezi-mezun-agi/"
+      },
+      {
+        "section": 4,
+        "paragraph": 1,
+        "anchor": "Etkinlik takibinde",
+        "href": "/rehber/mezun-etkinlik-yonetimi/"
       }
     ]
   },

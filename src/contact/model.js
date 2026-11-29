@@ -31,12 +31,15 @@ export function validContact(data) {
 export function validChoices(data) {
   return institutionIds.includes(data.institution) && needIds.includes(data.need) && sizeIds.includes(data.size);
 }
+export function enquirySource(path) {
+  return /^\/(?:(?:en\/)?rehber(?:\/[a-z0-9-]+)?\/?)?$/.test(path) ? path : '/';
+}
 export function requestPayload(data, language, path, reference) {
   if (!copy[language] || !validChoices(data) || !validContact(data) || data.acknowledged !== true || data.website !== '') throw Error('Invalid request');
   if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(reference)) throw Error('Invalid reference');
   const t = copy[language], labels = [t.institutions[institutionIds.indexOf(data.institution)], t.needs[needIds.indexOf(data.need)], t.sizes[sizeIds.indexOf(data.size)]];
   // Only an allowlisted public path; never URL query, fragment, cookies or browsing history.
-  const source = /^\/(?:rehber(?:\/[a-z0-9-]+)?\/?)?$/.test(path) ? path : '/';
+  const source = enquirySource(path);
   const need = [[t.labels.institution, labels[0]], [t.labels.need, labels[1]], [t.labels.size, labels[2]], ...(data.message.trim() ? [[t.labels.message, data.message.trim()]] : []), [t.labels.reference, reference], ['Page', source]].map(([key, value]) => `${key}: ${value}`).join('\n\n');
   return new URLSearchParams({ 'form-name': 'demo-request', subject: t.subject, language, name: data.name.trim(), organization: data.organization.trim(), email: data.email.trim(), 'community-size': labels[2], need, 'bot-field': '' });
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, ChevronRight, GraduationCap, MessageSquare, ShieldCheck, X } from 'lucide-react';
-import { copy, emptyRequest, institutionIds, needIds, requestPayload, sendRequest, sizeIds, validContact } from './model';
+import { copy, emptyRequest, enquirySource, institutionIds, needIds, requestPayload, sendRequest, sizeIds, validContact } from './model';
 import './contact.css';
 const cooldownKey = 'kopru-contact-sent-at';
 const teaserKey = 'kopru-contact-teaser-hidden';
@@ -28,7 +28,15 @@ export default function ContactWidget({ language = 'tr', path = '/' }) {
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = previous; };
   }, [open]);
-  useEffect(() => { if (open) heading.current?.focus(); else if (wasOpen.current) (opener.current?.isConnected ? opener.current : launcher.current)?.focus(); wasOpen.current = open; }, [open, step, status]);
+  useEffect(() => {
+    if (open) {
+      if (!wasOpen.current) window.dispatchEvent(new CustomEvent('kopru:demo-form-open', { detail: { path: enquirySource(path) } }));
+      heading.current?.focus();
+    } else if (wasOpen.current) {
+      (opener.current?.isConnected ? opener.current : launcher.current)?.focus();
+    }
+    wasOpen.current = open;
+  }, [open, path, step, status]);
   const update = (field, value) => { setData((previous) => ({ ...previous, [field]: value })); setError(''); };
   const choose = (field, value) => { update(field, value); setStep(step + 1); };
   const review = (event) => { event.preventDefault(); if (!validContact(data) || data.website) { setError(t.invalid); return; } if (!reference) setReference(crypto.randomUUID()); setStep(4); setError(''); };
@@ -42,6 +50,7 @@ export default function ContactWidget({ language = 'tr', path = '/' }) {
     try {
       await sendRequest(params, { signal: AbortSignal.timeout(20000) });
       storage(cooldownKey, String(Date.now())); setStatus('success');
+      window.dispatchEvent(new CustomEvent('kopru:demo-form-success', { detail: { path: enquirySource(path) } }));
     } catch { setStatus('uncertain'); setError(t.error); }
     finally { sending.current = false; }
   };
