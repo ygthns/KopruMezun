@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, ChevronRight, GraduationCap, MessageSquare, ShieldCheck, X } from 'lucide-react';
 import { copy, emptyRequest, enquirySource, institutionIds, needIds, requestPayload, sendRequest, sizeIds, validContact } from './model';
+import { demoMetricPreference, sendDemoMetric } from './metrics';
 import './contact.css';
 const cooldownKey = 'kopru-contact-sent-at';
 const teaserKey = 'kopru-contact-teaser-hidden';
@@ -12,6 +13,8 @@ export default function ContactWidget({ language = 'tr', path = '/' }) {
   const [step, setStep] = useState(0), [data, setData] = useState(emptyRequest);
   const [status, setStatus] = useState('idle'), [error, setError] = useState('');
   const [reference, setReference] = useState('');
+  const [measure, setMeasure] = useState(() => storage(demoMetricPreference) === '1');
+  const measuredOpen = useRef(false);
   const panel = useRef(null), launcher = useRef(null), opener = useRef(null), heading = useRef(null), sending = useRef(false), wasOpen = useRef(false), started = useRef(0);
   const dismiss = () => { setTeaser(false); storage(teaserKey, '1'); };
   const close = () => { if (!sending.current) setOpen(false); };
@@ -37,6 +40,13 @@ export default function ContactWidget({ language = 'tr', path = '/' }) {
     }
     wasOpen.current = open;
   }, [open, path, step, status]);
+  useEffect(() => {
+    if (!open) measuredOpen.current = false;
+    else if (measure && !measuredOpen.current) {
+      measuredOpen.current = true;
+      sendDemoMetric('open', enquirySource(path));
+    }
+  }, [measure, open, path]);
   const update = (field, value) => { setData((previous) => ({ ...previous, [field]: value })); setError(''); };
   const choose = (field, value) => { update(field, value); setStep(step + 1); };
   const review = (event) => { event.preventDefault(); if (!validContact(data) || data.website) { setError(t.invalid); return; } if (!reference) setReference(crypto.randomUUID()); setStep(4); setError(''); };
@@ -51,6 +61,7 @@ export default function ContactWidget({ language = 'tr', path = '/' }) {
       await sendRequest(params, { signal: AbortSignal.timeout(20000) });
       storage(cooldownKey, String(Date.now())); setStatus('success');
       window.dispatchEvent(new CustomEvent('kopru:demo-form-success', { detail: { path: enquirySource(path) } }));
+      if (measure) sendDemoMetric('success', enquirySource(path));
     } catch { setStatus('uncertain'); setError(t.error); }
     finally { sending.current = false; }
   };
@@ -80,6 +91,11 @@ export default function ContactWidget({ language = 'tr', path = '/' }) {
           {step === 3 && <form className="kc-form" onSubmit={review}><label>{t.labels.name} <span>*</span><input name="name" autoComplete="name" required minLength={2} maxLength={100} value={data.name} onChange={(event) => update('name', event.target.value)} /></label><label>{t.labels.organization} <span>*</span><input name="organization" autoComplete="organization" required minLength={2} maxLength={160} value={data.organization} onChange={(event) => update('organization', event.target.value)} /></label><label>{t.labels.email} <span>*</span><input name="email" type="email" autoComplete="email" required maxLength={254} value={data.email} onChange={(event) => update('email', event.target.value)} /></label><label>{t.labels.message} <small>({t.optional})</small><textarea name="message" rows={3} maxLength={3000} placeholder={t.placeholder} value={data.message} onChange={(event) => update('message', event.target.value)} /><small className="kc-count">{data.message.length}/3000</small></label><div className="kc-honeypot" aria-hidden="true"><label>Website<input name="bot-field" tabIndex={-1} autoComplete="off" value={data.website} onChange={(event) => update('website', event.target.value)} /></label></div>{error && <p role="alert" className="kc-error">{error}</p>}<button type="submit" className="kc-primary">{t.next}<ArrowRight size={17} /></button></form>}
           {step === 4 && <><p className="kc-muted">{t.reviewIntro}</p><dl className="kc-summary">{summary.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl><label className="kc-acknowledge"><input type="checkbox" checked={data.acknowledged} disabled={busy} onChange={(event) => update('acknowledged', event.target.checked)} /><span>{t.acknowledge} <a href="/#privacy" target="_blank" rel="noopener noreferrer">{t.privacy} ↗</a></span></label><p className="kc-privacy">{t.privacyNote}</p>{error && <p role="alert" className="kc-error">{error}</p>}{status === 'uncertain' ? <div className="kc-uncertain"><a className="kc-primary" href={`mailto:info@koprumezun.com?subject=${encodeURIComponent('KöprüMezun · ' + reference)}`}>{t.verify}<ArrowRight size={17} /></a><button className="kc-text-button" onClick={() => { setStatus('idle'); setError(''); }}>{t.retry}</button></div> : <button className="kc-primary" disabled={!data.acknowledged || busy} onClick={submit}>{busy ? t.sending : t.send}<ArrowRight size={17} /></button>}</>}
         </>}
+        {status !== 'success' && <label className="kc-acknowledge kc-metrics"><input type="checkbox" checked={measure} disabled={busy} onChange={(event) => {
+          const checked = event.target.checked;
+          storage(demoMetricPreference, checked ? '1' : '0');
+          setMeasure(checked);
+        }} /><span>{language === 'en' ? 'Allow anonymous counts of form opens and successful submissions (optional).' : 'Form açılışlarının ve başarılı gönderimlerin anonim olarak sayılmasına izin veriyorum (isteğe bağlı).'}</span></label>}
       </div><footer className="kc-footer">{step > 0 && status !== 'success' ? <button disabled={busy} onClick={() => { setStep((value) => value - 1); setError(''); }}><ArrowLeft size={14} />{step === 4 ? t.edit : t.back}</button> : <span>KöprüMezun</span>}<span><ShieldCheck size={12} aria-hidden="true" />{t.note}</span></footer>
     </section></div>}
   </div>;

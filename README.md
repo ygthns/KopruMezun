@@ -32,6 +32,13 @@ npm run preview
 - Tum Turkce icerikler gercek karakterler (UTF-8) ile dosyalara yazilmistir; unicode kacislari kullanilmamistir.
 - Tailwind ile light/dark mod destegi; Framer Motion ile erisilebilir animasyonlar.
 - Demo formu mevcut Netlify Forms altyapısını kullanır; testlerde gerçek başvuru gönderilmez.
+- İsteğe bağlı demo ölçümü Netlify Blobs içindeki `demo-events` deposuna UTC günü,
+  `open` veya `success` ve herkese açık rehber yolu ile kayıt ekler. Toplamları
+  yetkili Netlify hesabından Data & Storage → Blobs bölümünde veya linked
+  checkout'ta `netlify blobs:list demo-events --json` ile okuyun. Her kayıt bir
+  olayı temsil eder. Başarılı gönderimler yalnızca form onayından sonra kaydedilir.
+  Gönderilen form verileri ve ölçüm deposu ayrı tutulur. Önizleme verileri
+  ayrı bir deploy deposuna yazılır ve günlük görev eski canlı kayıtları temizler.
 - `public/` klasorunde PDF brosur, logo placeholders, sitemap ve robots dosyalari bulunur.
 
 ## Komutlar
