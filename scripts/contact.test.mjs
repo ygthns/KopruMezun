@@ -52,6 +52,14 @@ test('submission makes one URL-encoded request and confirms only an accepted res
   await assert.rejects(sendRequest(params, { request: async () => new Response('', { status: 429 }) }));
   await assert.rejects(sendRequest(params, { request: async () => new Response('', { status: 200, headers: { 'cf-mitigated': 'challenge' } }) }));
 });
+
+test('registered measurement date is submitted only when explicitly provided', async () => {
+  const path = '/en/rehber/university-alumni-platform-first-90-days/';
+  assert.equal(requestPayload(valid(), 'en', path, reference).has('demo-measure-day'), false);
+  assert.equal(requestPayload(valid(), 'en', path, reference, '2026-11-29').get('demo-measure-day'), '2026-11-29');
+  const skeleton = await readFile('public/__forms.html', 'utf8');
+  assert.match(skeleton, /name="demo-measure-day"/);
+});
 test('widget is present on the public site, avoids browser storage of contact data, and is not exposed on 404', async () => {
   const home = await readFile('dist/index.html', 'utf8'), guide = await readFile('dist/rehber/index.html', 'utf8'), missing = await readFile('dist/404.html', 'utf8');
   assert(home.includes('Mezun ağınızı konuşalım'));

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, ChevronRight, GraduationCap, MessageSquare, ShieldCheck, X } from 'lucide-react';
 import { copy, emptyRequest, enquirySource, institutionIds, needIds, requestPayload, sendRequest, sizeIds, validContact } from './model';
-import { demoMetricPreference, sendDemoMetric } from './metrics';
+import { demoMetricPreference, demoMetricsPermitted, sendDemoOpen } from './metrics';
 import './contact.css';
 const cooldownKey = 'kopru-contact-sent-at';
 const teaserKey = 'kopru-contact-teaser-hidden';
@@ -15,6 +15,7 @@ export default function ContactWidget({ language = 'tr', path = '/' }) {
   const [reference, setReference] = useState('');
   const [measure, setMeasure] = useState(() => storage(demoMetricPreference) === '1');
   const measuredOpen = useRef(false);
+  const measurementDay = useRef('');
   const panel = useRef(null), launcher = useRef(null), opener = useRef(null), heading = useRef(null), sending = useRef(false), wasOpen = useRef(false), started = useRef(0);
   const dismiss = () => { setTeaser(false); storage(teaserKey, '1'); };
   const close = () => { if (!sending.current) setOpen(false); };
@@ -44,7 +45,7 @@ export default function ContactWidget({ language = 'tr', path = '/' }) {
     if (!open) measuredOpen.current = false;
     else if (measure && !measuredOpen.current) {
       measuredOpen.current = true;
-      sendDemoMetric('open', enquirySource(path));
+      sendDemoOpen(enquirySource(path));
     }
   }, [measure, open, path]);
   const update = (field, value) => { setData((previous) => ({ ...previous, [field]: value })); setError(''); };
@@ -55,17 +56,21 @@ export default function ContactWidget({ language = 'tr', path = '/' }) {
     const last = Number(storage(cooldownKey));
     if (last && Date.now() - last < 60000) { setError(t.cooldown); return; }
     if (Date.now() - started.current < 3000) { setError(t.wait); return; }
-    let params; try { params = requestPayload(data, language, path, reference); } catch { setError(t.invalid); return; }
+    let params;
+    try {
+      const measureRequest = measure && demoMetricsPermitted() && location.origin === 'https://koprumezun.com';
+      if (measureRequest && !measurementDay.current) measurementDay.current = new Date().toISOString().slice(0, 10);
+      params = requestPayload(data, language, path, reference, measureRequest ? measurementDay.current : '');
+    } catch { setError(t.invalid); return; }
     sending.current = true; setStatus('sending'); setError('');
     try {
       await sendRequest(params, { signal: AbortSignal.timeout(20000) });
       storage(cooldownKey, String(Date.now())); setStatus('success');
       window.dispatchEvent(new CustomEvent('kopru:demo-form-success', { detail: { path: enquirySource(path) } }));
-      if (measure) sendDemoMetric('success', enquirySource(path));
     } catch { setStatus('uncertain'); setError(t.error); }
     finally { sending.current = false; }
   };
-  const reset = () => { setData(emptyRequest()); setStep(0); setStatus('idle'); setReference(''); setError(''); started.current = Date.now(); };
+  const reset = () => { setData(emptyRequest()); setStep(0); setStatus('idle'); setReference(''); setError(''); started.current = Date.now(); measurementDay.current = ''; };
   const summary = [[t.labels.institution, t.institutions[institutionIds.indexOf(data.institution)]], [t.labels.need, t.needs[needIds.indexOf(data.need)]], [t.labels.size, t.sizes[sizeIds.indexOf(data.size)]], [t.labels.name, data.name], [t.labels.organization, data.organization], [t.labels.email, data.email], ...(data.message ? [[t.labels.message, data.message]] : [])];
   const busy = status === 'sending';
   const options = step === 0 ? institutionIds : step === 1 ? needIds : sizeIds;
